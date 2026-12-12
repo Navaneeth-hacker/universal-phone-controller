@@ -58,13 +58,15 @@ class HudThemeOverlay(private val ctx: Context) {
     private fun logoBitmap(resId: Int): Bitmap? =
         logos.getOrPut(resId) { BitmapFactory.decodeResource(ctx.resources, resId) }
 
-    fun draw(canvas: Canvas, profile: Profile, w: Int, dp: Float) {
+    fun draw(canvas: Canvas, profile: Profile, w: Int, h: Int, dp: Float) {
         val id = resolveId(profile)
+        val cx = w * 0.50f
+        val cy = h * 0.50f
         if (id == null) {
             val bmp = logoBitmap(R.drawable.ic_launcher) ?: return
-            val sz = 24f * dp
-            dst.set(w * 0.50f - sz / 2f, 6f * dp, w * 0.50f + sz / 2f, 6f * dp + sz)
-            logoPaint.alpha = 215
+            val sz = 48f * dp
+            dst.set(cx - sz / 2f, cy - sz / 2f, cx + sz / 2f, cy + sz / 2f)
+            logoPaint.alpha = 165
             canvas.drawBitmap(bmp, null, dst, logoPaint)
             return
         }
@@ -75,14 +77,20 @@ class HudThemeOverlay(private val ctx: Context) {
         bgPaint.alpha = 26
         canvas.drawRect(0f, 0f, w.toFloat(), 3f * dp, bgPaint)
 
-        // Top-center: Game Logo.
-        val cx = w * 0.50f
+        // Screen-center: Game Logo.
         val bmp = logoBitmap(s.logoRes)
-        if (bmp != null && bmp.height > 0) {
-            val lh = 22f * dp
-            val lw = lh * bmp.width / bmp.height
-            dst.set(cx - lw / 2f, 6f * dp, cx + lw / 2f, 6f * dp + lh)
-            logoPaint.alpha = 220
+        if (bmp != null && bmp.height > 0 && bmp.width > 0) {
+            val aspect = bmp.width.toFloat() / bmp.height.toFloat()
+            val targetH = if (aspect < 1.3f) 46f * dp else 36f * dp
+            val maxW = w * 0.42f
+            var lw = targetH * aspect
+            var lh = targetH
+            if (lw > maxW) {
+                lw = maxW
+                lh = lw / aspect
+            }
+            dst.set(cx - lw / 2f, cy - lh / 2f, cx + lw / 2f, cy + lh / 2f)
+            logoPaint.alpha = 175
             canvas.drawBitmap(bmp, null, dst, logoPaint)
         }
     }
