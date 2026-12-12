@@ -1,5 +1,6 @@
 # Build output
 receiver/touchport-receiver
+receiver/touchport-receiver.exe
 android/.gradle/
 android/.kotlin/
 android/build/
@@ -10,6 +11,7 @@ android/app/build/
 # Local downloaded/temp assets
 apk/
 logos_raw/
+platform-tools/
 SHA256SUMS.txt
 
 # Machine specific

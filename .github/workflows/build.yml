@@ -1,0 +1,41 @@
+name: Build Receivers & APK
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  release:
+    types: [ published ]
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Linux uinput receiver
+        run: make -C receiver
+      - uses: actions/upload-artifact@v4
+        with:
+          name: touchport-receiver-linux
+          path: receiver/touchport-receiver
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Windows receiver (MSVC)
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VS=%%i"
+          call "%VS%\VC\Auxiliary\Build\vcvars64.bat"
+          cl /O2 /W3 /Fe:receiver\touchport-receiver.exe receiver\touchport-receiver-win.c ws2_32.lib user32.lib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: touchport-receiver-windows
+          path: receiver/touchport-receiver.exe
+      - name: Attach Windows receiver to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" receiver/touchport-receiver.exe --clobber

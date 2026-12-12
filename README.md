@@ -1,7 +1,7 @@
 <div align="center">
   <img src="universal-controller-logo.svg" width="128" height="128" alt="Universal Phone Controller Logo" />
   <h1>Universal Phone Controller (TouchPort Enhanced)</h1>
-  <p><strong>Turn any Android phone into an ultra-low-latency (~1 ms) USB/Wi-Fi touch HUD controller, full QWERTY keyboard, and mouse for Linux PC games.</strong></p>
+  <p><strong>Turn any Android phone into an ultra-low-latency (~1 ms) USB/Wi-Fi touch HUD controller, full QWERTY keyboard, and mouse for Linux &amp; Windows PC games.</strong></p>
 </div>
 
 ---
@@ -9,7 +9,9 @@
 ## Features
 
 - **USB (ADB) & Wi-Fi Low-Latency Link:** Automatically tunnels over USB via `adb reverse tcp:47800 tcp:47800` (~1 ms latency, no Wi-Fi required) or connects over local Wi-Fi / USB tethering.
-- **Kernel-Level Virtual Keyboard & Mouse (`/dev/uinput`):** Works natively on **Wayland** (GNOME/Mutter, KDE, Hyprland), **XWayland**, and **X11** with `ID_INPUT_KEYBOARD=1` and `EV_REP` support—no mods or game memory edits required.
+- **Cross-Platform PC Receivers:**
+  - **Linux:** Kernel-level virtual keyboard & mouse via `/dev/uinput` (`receiver/touchport-receiver.c`) — works natively on **Wayland** (GNOME/Mutter, KDE, Hyprland), **XWayland**, and **X11** with `ID_INPUT_KEYBOARD=1` and `EV_REP` support.
+  - **Windows 10/11:** Native Win32 `SendInput` hardware-scancode receiver (`receiver/touchport-receiver-win.c`) — works in DirectInput/RawInput games, browsers, and desktop apps.
 - **Built-In On-Screen QWERTY Keyboard (`KEYBD` / `⌨`):** Type Minecraft commands, JEI/Creative recipe searches (`_`, `:`, `/`, `@`, `#`, `$`), chat messages, and `Ctrl`/`Shift`/`Alt` shortcuts directly inside the controller without switching apps.
 - **Look-Around Screen Tap Gestures:** Drag anywhere in the open aim zone to move the camera/cursor, **1-finger tap** to Left-Click (`LMB`), and **2-finger tap** to Right-Click (`RMB`)—all customizable in **⚙ → Settings**.
 - **Full Self-Service Customization (`⚙ → Edit layout`):** Drag, resize, recolor, and rebind any button; add `+ Shift` / `+ Ctrl` / `+ Alt` modifier combos; toggle **double-tap on press** (e.g., 1-tap double-Space to fly in Minecraft Creative); switch between hold and toggle modes; enable gyro aim.
@@ -31,13 +33,36 @@
 
 ## Requirements
 
-- **PC:** Linux (`Fedora`, `Ubuntu`, `Arch`, etc.) with `/dev/uinput`, `gcc`/`cc`, `make`, and `adb` (`android-tools` or Android SDK `platform-tools`).
+- **Linux PC:** `/dev/uinput`, `gcc`/`cc`, `make`, and `adb` (`android-tools` or Android SDK `platform-tools`).
+- **Windows 10/11 PC:** `touchport-receiver.exe` (prebuilt on Releases or compiled with MSVC/MinGW) and `adb.exe` (auto-downloaded by `setup.ps1`).
 - **Phone:** Android 9.0+ with **Developer Options → USB Debugging** enabled (for USB mode).
 - **Building the APK (optional):** Java 17+ / 21 / 25 + Android SDK (`compileSdk 36`, `build-tools 35.0.0`).
 
 ---
 
-## Quick Setup (One Command)
+## Quick Setup — Windows 10/11
+
+1. Plug your Android phone into your PC via USB and accept **Allow USB debugging** on your phone.
+2. Clone this repository (or download & unzip from GitHub) and run PowerShell in the repo folder:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\setup.ps1
+```
+
+What `.\setup.ps1` does automatically:
+- Downloads (or compiles) `receiver\touchport-receiver.exe`
+- Downloads official Android `platform-tools` (`adb.exe`) if not already installed
+- Installs `app-release.apk` onto your USB-connected phone and imports all 14 game HUD profiles
+- Adds a Windows Firewall rule for UDP `47800` if run as Administrator (not needed for USB ADB mode)
+
+Then start the controller anytime by double-clicking **`start.bat`** (or running `.\start.bat`).
+
+*(Note: If a game runs as Administrator on Windows, run `start.bat` as Administrator so `SendInput` can deliver keys to elevated windows.)*
+
+---
+
+## Quick Setup — Linux (One Command)
 
 1. Plug your Android phone into your PC via USB and accept the **Allow USB debugging** prompt on your phone.
 2. Clone this repository and run `./setup.sh`:
