@@ -43,8 +43,8 @@
 2. Clone this repository and run `./setup.sh`:
 
 ```bash
-git clone <YOUR_GITHUB_REPO_URL>
-cd TouchPort
+git clone https://github.com/Navaneeth-hacker/universal-phone-controller.git
+cd universal-phone-controller
 chmod +x setup.sh start.sh
 ./setup.sh
 ```
@@ -80,7 +80,8 @@ ls -la /dev/uinput
 # Should show rw- for your user ACL or group (e.g., crw-rw----+ 1 root input ...)
 ```
 
-### 3. Build & Install the Android App
+### 3. Build or Download the Android App
+Download `app-release.apk` from the [Releases](https://github.com/Navaneeth-hacker/universal-phone-controller/releases) page, or build it from source:
 ```bash
 cd android
 ./gradlew -PdebugSign assembleRelease
