@@ -11,6 +11,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Build
+import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -35,6 +36,9 @@ class ControllerView(
     private val controls: MutableList<Control> get() = store.current.controls
     var editing = false
         private set
+    private val kbd = KeyboardOverlay(this, link, settings)
+    private val hudTheme = HudThemeOverlay(context)
+    val keyboardOpen get() = kbd.visible
 
     private val dp = resources.displayMetrics.density
 
@@ -42,6 +46,12 @@ class ControllerView(
     private val role = IntArray(MAX_POINTERS) { NONE }
     private val lastX = FloatArray(MAX_POINTERS)
     private val lastY = FloatArray(MAX_POINTERS)
+    private val aimDownX = FloatArray(MAX_POINTERS)
+    private val aimDownY = FloatArray(MAX_POINTERS)
+    private val aimDownMs = LongArray(MAX_POINTERS)
+    private val aimMoved = BooleanArray(MAX_POINTERS)
+    private val aimPair = IntArray(MAX_POINTERS) { NONE }
+    private var pulseMask = 0L
 
     private var joyPointer = -1
     private var joyCx = 0f
@@ -91,6 +101,8 @@ class ControllerView(
     private fun radius(c: Control) = c.size * height / 2f
     private val gearX get() = 26 * dp
     private val gearY get() = 26 * dp
+    private val kbdBtnX get() = 62 * dp
+    private val kbdBtnY get() = 26 * dp
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
@@ -116,6 +128,10 @@ class ControllerView(
             editTouch(e)
             return true
         }
+        if (kbd.visible) {
+            kbd.onTouch(e)
+            return true
+        }
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val i = e.actionIndex
@@ -136,18 +152,31 @@ class ControllerView(
             role[id] = GEAR
             return
         }
+        if (hypot(x - kbdBtnX, y - kbdBtnY) < 20 * dp) {
+            role[id] = KBD
+            return
+        }
         val b = hitButton(x, y)
         if (b >= 0) {
             val c = controls[b]
             role[id] = b
             c.pointer = id
-            when (c.key.bit) {
-                Keys.WHEEL_UP -> link.addWheel(1)
-                Keys.WHEEL_DOWN -> link.addWheel(-1)
-                Keys.GYRO_TOGGLE -> gyro.enabled = !gyro.enabled
-                else -> if (c.toggle) c.on = !c.on
+            val k = c.key
+            when {
+                k.bit == Keys.KEYBOARD_TOGGLE -> {
+                    openKeyboard()
+                    if (settings.haptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    return
+                }
+                k.bit == Keys.TAP_KEY || c.mods != 0 || c.doubleTap || k.bit < 0 -> {
+                    triggerAction(k, c.mods, c.doubleTap)
+                    invalidate()
+                }
+                else -> {
+                    if (c.toggle) c.on = !c.on
+                    keysChanged()
+                }
             }
-            keysChanged()
             if (settings.haptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             return
         }
@@ -169,7 +198,22 @@ class ControllerView(
                 return
             }
         }
+        val now = SystemClock.uptimeMillis()
         role[id] = AIM
+        aimDownX[id] = x
+        aimDownY[id] = y
+        aimDownMs[id] = now
+        aimMoved[id] = false
+        aimPair[id] = NONE
+        for (other in 0 until MAX_POINTERS) {
+            if (other != id && role[other] == AIM && aimPair[other] == NONE &&
+                !aimMoved[other] && now - aimDownMs[other] < settings.tapClickMs
+            ) {
+                aimPair[id] = other
+                aimPair[other] = id
+                break
+            }
+        }
     }
 
     private fun move(id: Int, x: Float, y: Float) {
@@ -180,7 +224,10 @@ class ControllerView(
         lastX[id] = x
         lastY[id] = y
         when {
-            r == AIM -> aim(dx, dy)
+            r == AIM -> {
+                if (!aimMoved[id] && hypot(x - aimDownX[id], y - aimDownY[id]) > 10 * dp) aimMoved[id] = true
+                aim(dx, dy)
+            }
             r == JOY -> joystick?.let { stick(it, x, y) }
             r >= 0 && r < controls.size && controls[r].aimDrag -> aim(dx, dy)
         }
@@ -191,12 +238,37 @@ class ControllerView(
         val r = role[id]
         role[id] = NONE
         when {
+            r == AIM -> {
+                val now = SystemClock.uptimeMillis()
+                val pair = aimPair[id]
+                aimPair[id] = NONE
+                if (pair >= 0) {
+                    val bothQuick = !aimMoved[id] && !aimMoved[pair] &&
+                        now - aimDownMs[id] < settings.tapClickMs &&
+                        now - aimDownMs[pair] < settings.tapClickMs
+                    aimPair[pair] = PAIR_USED
+                    if (bothQuick) {
+                        val k = Keys.byId(settings.aimTwoFingerTapKeyId)
+                        if (k.bit != Keys.NONE) {
+                            triggerAction(k)
+                            if (settings.haptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        }
+                    }
+                } else if (pair == NONE && !aimMoved[id] && now - aimDownMs[id] < settings.tapClickMs) {
+                    val k = Keys.byId(settings.aimTapKeyId)
+                    if (k.bit != Keys.NONE) {
+                        triggerAction(k)
+                        if (settings.haptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    }
+                }
+            }
             r == JOY -> {
                 joyPointer = -1
                 joyMask = 0
                 keysChanged()
             }
             r == GEAR -> showMenu()
+            r == KBD -> openKeyboard()
             r >= 0 && r < controls.size -> {
                 val c = controls[r]
                 if (c.pointer == id) c.pointer = -1
@@ -205,10 +277,58 @@ class ControllerView(
         }
     }
 
-    fun releaseAll() {
+    fun openKeyboard() {
         role.fill(NONE)
         joyPointer = -1
         joyMask = 0
+        for (c in controls) c.pointer = -1
+        keysChanged()
+        kbd.open()
+    }
+
+    fun closeKeyboard() {
+        kbd.close()
+    }
+
+    private fun triggerAction(k: Key, mods: Int = 0, doubleTap: Boolean = false) {
+        when (k.bit) {
+            Keys.NONE -> return
+            Keys.WHEEL_UP -> link.addWheel(1)
+            Keys.WHEEL_DOWN -> link.addWheel(-1)
+            Keys.GYRO_TOGGLE -> {
+                gyro.enabled = !gyro.enabled
+                invalidate()
+            }
+            Keys.KEYBOARD_TOGGLE -> openKeyboard()
+            else -> {
+                if (k.linuxCode > 0 && (k.bit == Keys.TAP_KEY || mods != 0 || doubleTap)) {
+                    link.tapKey(k.linuxCode, mods)
+                    if (doubleTap) postDelayed({ link.tapKey(k.linuxCode, mods) }, 75L)
+                } else if (k.bit >= 0) {
+                    pulseClick(k.bit)
+                    if (doubleTap) postDelayed({ pulseClick(k.bit) }, 110L)
+                }
+            }
+        }
+    }
+
+    private fun pulseClick(bit: Int) {
+        val flag = 1L shl bit
+        pulseMask = pulseMask or flag
+        keysChanged()
+        postDelayed({
+            pulseMask = pulseMask and flag.inv()
+            keysChanged()
+        }, 40L)
+    }
+
+    fun releaseAll() {
+        kbd.clearState()
+        role.fill(NONE)
+        aimPair.fill(NONE)
+        joyPointer = -1
+        joyMask = 0
+        pulseMask = 0L
         for (c in controls) {
             c.pointer = -1
             c.on = false
@@ -260,11 +380,11 @@ class ControllerView(
     }
 
     private fun keysChanged() {
-        var m = joyMask
+        var m = joyMask or pulseMask
         for (c in controls) {
             if (c.kind != Kind.BUTTON) continue
             val bit = c.key.bit
-            if (bit < 0) continue
+            if (bit < 0 || c.mods != 0 || c.doubleTap) continue
             if (if (c.toggle) c.on else c.pointer >= 0) m = m or (1L shl bit)
         }
         gyro.buttons = m
@@ -275,12 +395,19 @@ class ControllerView(
     private fun showMenu() {
         AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle(store.current.name)
-            .setItems(arrayOf("Edit layout", "Profiles (one per game)", "Settings", "Reconnect")) { _, which ->
+            .setItems(arrayOf(
+                "Edit layout (move, resize, keys & functions)",
+                "Profiles (one per game)",
+                "Settings (aim, tap-click, gyro, HUD)",
+                "Open keyboard",
+                "Reconnect",
+            )) { _, which ->
                 when (which) {
                     0 -> enterEdit()
                     1 -> Dialogs.profiles(context, store) { switched() }
                     2 -> openSettings()
-                    3 -> link.reconnect()
+                    3 -> openKeyboard()
+                    4 -> link.reconnect()
                 }
             }
             .show()
@@ -397,6 +524,7 @@ class ControllerView(
     // ---- Drawing ----
 
     override fun onDraw(canvas: Canvas) {
+        if (settings.showHudTheme) hudTheme.draw(canvas, store.current, width, height, dp)
         for (i in controls.indices) {
             val c = controls[i]
             if (c.kind == Kind.JOYSTICK) drawJoystick(canvas, c) else drawButton(canvas, c)
@@ -407,13 +535,17 @@ class ControllerView(
             }
         }
 
-        // Settings gear.
+        // Settings gear and quick keyboard toggle.
         ring.color = Color.WHITE
         ring.alpha = 90
         canvas.drawCircle(gearX, gearY, 15 * dp, ring)
         label.textSize = 16 * dp
         label.alpha = 140
         canvas.drawText("⚙", gearX, gearY - (label.descent() + label.ascent()) / 2, label)
+
+        canvas.drawCircle(kbdBtnX, kbdBtnY, 15 * dp, ring)
+        label.textSize = 14 * dp
+        canvas.drawText("⌨", kbdBtnX, kbdBtnY - (label.descent() + label.ascent()) / 2, label)
 
         // Status line at the bottom centre, below the buttons.
         val gyroText = when {
@@ -424,6 +556,7 @@ class ControllerView(
         canvas.drawText("${store.current.name}  ·  ${link.status}$gyroText", width / 2f, height - 6 * dp, small)
 
         if (editing) drawEditOverlay(canvas)
+        if (kbd.visible) kbd.draw(canvas)
     }
 
     private fun drawButton(canvas: Canvas, c: Control) {
@@ -497,6 +630,8 @@ class ControllerView(
         const val AIM = -2
         const val JOY = -3
         const val GEAR = -4
+        const val KBD = -5
+        const val PAIR_USED = -6
 
         const val DEADZONE = 0.2f
         const val DIAGONAL = 0.38f     // sin(22.5°): 8-way movement

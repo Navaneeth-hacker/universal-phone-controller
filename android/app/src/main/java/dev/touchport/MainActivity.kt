@@ -55,6 +55,7 @@ class MainActivity : Activity() {
             // Back leaves edit mode. During play it does nothing, so a stray swipe cannot close the HUD.
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
                 if (view.editing) view.exitEdit()
+                else if (view.keyboardOpen) view.closeKeyboard()
             }
         }
     }
@@ -62,6 +63,7 @@ class MainActivity : Activity() {
     @Deprecated("Used below Android 13 only")
     override fun onBackPressed() {
         if (view.editing) view.exitEdit()
+        else if (view.keyboardOpen) view.closeKeyboard()
     }
 
     override fun onResume() {

@@ -33,7 +33,15 @@
 #define RELEASE_TIMEOUT_MS 500   // no packet for this long: release everything
 #define ADB_RETRY_MS 3000
 
-enum { T_STATE = 1, T_DISCOVER = 2, T_DISCOVER_REPLY = 3, T_BYE = 4, T_PING = 5, T_PONG = 6 };
+enum { T_STATE = 1, T_DISCOVER = 2, T_DISCOVER_REPLY = 3, T_BYE = 4, T_PING = 5, T_PONG = 6, T_KEY_TAP = 7 };
+
+// Extra punctuation/editing keys supported by the built-in keyboard via T_KEY_TAP.
+static const int EXTRA_KBD_KEYS[] = {
+    KEY_MINUS, KEY_EQUAL, KEY_LEFTBRACE, KEY_RIGHTBRACE,
+    KEY_SEMICOLON, KEY_APOSTROPHE, KEY_BACKSLASH,
+    KEY_COMMA, KEY_DOT, KEY_SLASH, KEY_DELETE,
+    KEY_HOME, KEY_END, KEY_F10, KEY_F11, KEY_F12,
+};
 
 // Bit index -> Linux key code. Must match Keys.kt in the Android app.
 static const int KEYMAP[64] = {
@@ -61,6 +69,7 @@ static volatile sig_atomic_t running = 1;
 // Current session state.
 static uint32_t session;          // 0 = nobody connected
 static uint32_t last_seq;
+static uint32_t last_tap_seq;
 static uint64_t held;             // keys we pressed on the virtual devices
 static int32_t last_mx, last_my, last_wheel;
 static int64_t last_rx_ms;
@@ -94,6 +103,16 @@ static int make_device(const char *name, int mouse) {
     ioctl(fd, UI_SET_EVBIT, EV_KEY);
     for (int i = 0; i < 64; i++)
         if (KEYMAP[i] && is_mouse_code(KEYMAP[i]) == mouse) ioctl(fd, UI_SET_KEYBIT, KEYMAP[i]);
+    if (!mouse) {
+        // Expose full standard PC keyboard keys (1..83, 86..88) + EV_REP so udev/libinput
+        // classifies this device as ID_INPUT_KEYBOARD=1 (required by GNOME Wayland/XWayland).
+        ioctl(fd, UI_SET_EVBIT, EV_REP);
+        for (int k = KEY_ESC; k <= KEY_KPDOT; k++) ioctl(fd, UI_SET_KEYBIT, k);
+        ioctl(fd, UI_SET_KEYBIT, KEY_F11);
+        ioctl(fd, UI_SET_KEYBIT, KEY_F12);
+        for (size_t i = 0; i < sizeof EXTRA_KBD_KEYS / sizeof EXTRA_KBD_KEYS[0]; i++)
+            ioctl(fd, UI_SET_KEYBIT, EXTRA_KBD_KEYS[i]);
+    }
     if (mouse) {
         ioctl(fd, UI_SET_EVBIT, EV_REL);
         ioctl(fd, UI_SET_RELBIT, REL_X);
@@ -156,6 +175,7 @@ static void apply_state(const uint8_t *p, const char *from) {
         // A new phone session (or the phone switched between Wi-Fi and USB): take it over.
         release_all();
         session = sess;
+        last_tap_seq = 0;
         last_mx = mx;
         last_my = my;
         last_wheel = wheel;
@@ -183,6 +203,53 @@ static void apply_state(const uint8_t *p, const char *from) {
     set_keys(buttons);
 }
 
+static int is_valid_tap_key(int code) {
+    if (code <= 0 || is_mouse_code(code)) return 0;
+    for (int i = 0; i < 64; i++)
+        if (KEYMAP[i] == code) return 1;
+    for (size_t i = 0; i < sizeof EXTRA_KBD_KEYS / sizeof EXTRA_KBD_KEYS[0]; i++)
+        if (EXTRA_KBD_KEYS[i] == code) return 1;
+    return 0;
+}
+
+static void apply_tap(const uint8_t *p, const char *from) {
+    uint32_t seq = rd32(p + 4);
+    int code = (int)rd32(p + 8);
+    uint32_t mods = rd32(p + 12);
+    uint32_t sess = rd32(p + 28);
+
+    if (sess != session) {
+        release_all();
+        session = sess;
+        last_seq = 0;
+        last_tap_seq = 0;
+        snprintf(peer_desc, sizeof peer_desc, "%s", from);
+        printf("connected: %s\n", from);
+        fflush(stdout);
+    } else if ((int32_t)(seq - last_tap_seq) <= 0) {
+        return;
+    }
+    last_tap_seq = seq;
+    last_rx_ms = now_ms();
+    if (!is_valid_tap_key(code)) return;
+
+    int press_shift = (mods & 1) && !(held >> 5 & 1);
+    int press_ctrl  = (mods & 2) && !(held >> 6 & 1);
+    int press_alt   = (mods & 4) && !(held >> 31 & 1);
+
+    if (press_shift) emit(kbd_fd, EV_KEY, KEY_LEFTSHIFT, 1);
+    if (press_ctrl)  emit(kbd_fd, EV_KEY, KEY_LEFTCTRL, 1);
+    if (press_alt)   emit(kbd_fd, EV_KEY, KEY_LEFTALT, 1);
+    emit(kbd_fd, EV_KEY, code, 1);
+    emit(kbd_fd, EV_SYN, SYN_REPORT, 0);
+
+    emit(kbd_fd, EV_KEY, code, 0);
+    if (press_alt)   emit(kbd_fd, EV_KEY, KEY_LEFTALT, 0);
+    if (press_ctrl)  emit(kbd_fd, EV_KEY, KEY_LEFTCTRL, 0);
+    if (press_shift) emit(kbd_fd, EV_KEY, KEY_LEFTSHIFT, 0);
+    emit(kbd_fd, EV_SYN, SYN_REPORT, 0);
+}
+
 static int valid(const uint8_t *p) { return p[0] == 'T' && p[1] == 'P' && p[2] == PROTO_VERSION; }
 
 // Handles one packet. Writes a reply into out and returns its size, or 0 for no reply.
@@ -190,6 +257,9 @@ static int handle(const uint8_t *p, const char *from, uint8_t *out) {
     switch (p[3]) {
     case T_STATE:
         apply_state(p, from);
+        return 0;
+    case T_KEY_TAP:
+        apply_tap(p, from);
         return 0;
     case T_PING:
         memcpy(out, p, PKT_SIZE);

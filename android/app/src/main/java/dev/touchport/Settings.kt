@@ -20,6 +20,10 @@ class Settings(ctx: Context) {
     var gyroInvertY = p.getBoolean("gyroInvertY", false)
     var joyZone = p.getFloat("joyZone", 0.45f)      // floating joystick area, fraction of width
     var haptics = p.getBoolean("haptics", true)
+    var showHudTheme = p.getBoolean("showHudTheme", true)
+    var aimTapKeyId: String = p.getString("aimTapKeyId", "LMB") ?: "LMB"
+    var aimTwoFingerTapKeyId: String = p.getString("aimTwoFingerTapKeyId", "RMB") ?: "RMB"
+    var tapClickMs: Int = p.getInt("tapClickMs", 250)
 
     fun save() {
         p.edit()
@@ -29,6 +33,10 @@ class Settings(ctx: Context) {
             .putBoolean("gyroRoll", gyroRoll).putBoolean("gyroInvertX", gyroInvertX)
             .putBoolean("gyroInvertY", gyroInvertY)
             .putFloat("joyZone", joyZone).putBoolean("haptics", haptics)
+            .putBoolean("showHudTheme", showHudTheme)
+            .putString("aimTapKeyId", aimTapKeyId)
+            .putString("aimTwoFingerTapKeyId", aimTwoFingerTapKeyId)
+            .putInt("tapClickMs", tapClickMs)
             .apply()
     }
 

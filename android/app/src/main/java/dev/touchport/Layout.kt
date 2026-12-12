@@ -23,6 +23,8 @@ class Control(
     var autoSprint: Boolean = true, // joystick: hold the sprint key when pushed fully forward
     var arrows: Boolean = false,    // joystick: arrow keys instead of WASD
     var sprintKeyId: String = "LSHIFT",
+    var mods: Int = 0,              // modifier bitmask: 1=Shift, 2=Ctrl, 4=Alt
+    var doubleTap: Boolean = false, // send a quick double-tap on press
 ) {
     // Runtime state, not saved.
     var pointer = -1
@@ -35,9 +37,10 @@ class Control(
         kind = o.kind; label = o.label; keyId = o.keyId; x = o.x; y = o.y; size = o.size
         color = o.color; alpha = o.alpha; toggle = o.toggle; aimDrag = o.aimDrag
         floating = o.floating; autoSprint = o.autoSprint; arrows = o.arrows; sprintKeyId = o.sprintKeyId
+        mods = o.mods; doubleTap = o.doubleTap
     }
 
-    fun copy() = Control(kind, label, keyId, x, y, size, color, alpha, toggle, aimDrag, floating, autoSprint, arrows, sprintKeyId)
+    fun copy() = Control(kind, label, keyId, x, y, size, color, alpha, toggle, aimDrag, floating, autoSprint, arrows, sprintKeyId, mods, doubleTap)
 
     fun toJson(): JSONObject = JSONObject()
         .put("kind", kind.name).put("label", label).put("key", keyId)
@@ -46,6 +49,7 @@ class Control(
         .put("toggle", toggle).put("aimDrag", aimDrag)
         .put("floating", floating).put("autoSprint", autoSprint)
         .put("arrows", arrows).put("sprintKey", sprintKeyId)
+        .put("mods", mods).put("doubleTap", doubleTap)
 
     companion object {
         fun fromJson(o: JSONObject) = Control(
@@ -55,6 +59,7 @@ class Control(
             o.optBoolean("toggle"), o.optBoolean("aimDrag"),
             o.optBoolean("floating", true), o.optBoolean("autoSprint", true),
             o.optBoolean("arrows"), o.optString("sprintKey", "LSHIFT"),
+            o.optInt("mods", 0), o.optBoolean("doubleTap", false),
         )
     }
 }
@@ -81,9 +86,75 @@ object Colors {
 /** Ready-made layouts. Users start from one of these and change it. */
 object Presets {
     val all: List<Pair<String, () -> MutableList<Control>>> = listOf(
+        "CPM 2" to ::cpm2,
+        "Free Fire" to ::freeFire,
         "Generic FPS" to ::genericFps,
         "The Finals" to ::theFinals,
         "Blank (joystick only)" to ::blank,
+    )
+
+    /** Car Parking Multiplayer 2 (CPM 2): steering, gas/brake/handbrake pedals, walk stick & car functions. */
+    fun cpm2(): MutableList<Control> = mutableListOf(
+        Control(Kind.JOYSTICK, "", "W", 0.15f, 0.45f, 0.24f, Colors.WHITE, 0.45f, floating = false, autoSprint = false, sprintKeyId = "LSHIFT"),
+        Control(Kind.BUTTON, "◀", "A", 0.10f, 0.80f, 0.19f, Colors.WHITE, 0.68f),
+        Control(Kind.BUTTON, "▶", "D", 0.24f, 0.80f, 0.19f, Colors.WHITE, 0.68f),
+        Control(Kind.BUTTON, "RUN", "LSHIFT", 0.06f, 0.23f, 0.09f, Colors.LIME, 0.55f, toggle = true),
+
+        Control(Kind.BUTTON, "TAB", "TAB", 0.12f, 0.09f, 0.09f, Colors.GREY, 0.50f),
+        Control(Kind.BUTTON, "MAP", "M", 0.20f, 0.09f, 0.09f, Colors.SKY, 0.55f),
+        Control(Kind.BUTTON, "CHAT", "T", 0.28f, 0.09f, 0.09f, Colors.GREY, 0.52f),
+        Control(Kind.BUTTON, "SIG L", "Z", 0.36f, 0.09f, 0.09f, Colors.ORANGE, 0.58f, toggle = true),
+        Control(Kind.BUTTON, "HAZ", "X", 0.43f, 0.09f, 0.09f, Colors.RED, 0.58f, toggle = true),
+        Control(Kind.BUTTON, "SIG R", "C", 0.50f, 0.09f, 0.09f, Colors.ORANGE, 0.58f, toggle = true),
+        Control(Kind.BUTTON, "CAM", "V", 0.58f, 0.09f, 0.095f, Colors.SKY, 0.60f),
+        Control(Kind.BUTTON, "GEAR-", "Q", 0.66f, 0.09f, 0.095f, Colors.TEAL, 0.62f),
+        Control(Kind.BUTTON, "GEAR+", "E", 0.74f, 0.09f, 0.095f, Colors.TEAL, 0.62f),
+        Control(Kind.BUTTON, "CLUTCH", "LCTRL", 0.82f, 0.09f, 0.095f, Colors.PURPLE, 0.58f),
+        Control(Kind.BUTTON, "ESC", "ESC", 0.95f, 0.09f, 0.09f, Colors.GREY, 0.55f),
+
+        Control(Kind.BUTTON, "CAR", "F", 0.94f, 0.31f, 0.13f, Colors.ORANGE, 0.72f),
+        Control(Kind.BUTTON, "H-BRK", "SPACE", 0.86f, 0.53f, 0.16f, Colors.BLUE, 0.72f),
+        Control(Kind.BUTTON, "GAS", "W", 0.92f, 0.77f, 0.22f, Colors.GREEN, 0.76f),
+        Control(Kind.BUTTON, "BRAKE", "S", 0.77f, 0.80f, 0.18f, Colors.RED, 0.74f),
+
+        Control(Kind.BUTTON, "ENGINE", "R", 0.74f, 0.58f, 0.11f, Colors.YELLOW, 0.68f),
+        Control(Kind.BUTTON, "HORN", "H", 0.64f, 0.72f, 0.11f, Colors.CYAN, 0.65f),
+        Control(Kind.BUTTON, "LIGHTS", "L", 0.64f, 0.88f, 0.11f, Colors.SKY, 0.65f),
+        Control(Kind.BUTTON, "GYRO", "GYRO", 0.52f, 0.88f, 0.10f, Colors.GREY, 0.52f),
+        Control(Kind.BUTTON, "KEYBD", "KEYBOARD", 0.41f, 0.88f, 0.10f, Colors.SKY, 0.58f),
+    )
+
+    /** Free Fire PC/Emulator HUD: drag-to-aim, left/right fire, scope, gloo wall, skill, medkit, loot. */
+    fun freeFire(): MutableList<Control> = mutableListOf(
+        Control(Kind.JOYSTICK, "", "W", 0.16f, 0.70f, 0.36f, Colors.WHITE, 0.5f, sprintKeyId = "LSHIFT"),
+        Control(Kind.BUTTON, "SPRINT", "LSHIFT", 0.06f, 0.42f, 0.10f, Colors.LIME, 0.58f, toggle = true),
+        Control(Kind.BUTTON, "FIRE", "LMB", 0.16f, 0.38f, 0.14f, Colors.RED, 0.65f, aimDrag = true),
+        Control(Kind.BUTTON, "GLOO", "Q", 0.28f, 0.87f, 0.14f, Colors.CYAN, 0.72f),
+        Control(Kind.BUTTON, "MED", "4", 0.38f, 0.87f, 0.12f, Colors.TEAL, 0.70f),
+        Control(Kind.BUTTON, "BAG", "TAB", 0.07f, 0.16f, 0.10f, Colors.GREY, 0.55f),
+        Control(Kind.BUTTON, "MAP", "M", 0.16f, 0.12f, 0.10f, Colors.SKY, 0.55f),
+        Control(Kind.BUTTON, "KEYBD", "KEYBOARD", 0.25f, 0.25f, 0.09f, Colors.SKY, 0.58f),
+
+        Control(Kind.BUTTON, "LOOT", "F", 0.32f, 0.12f, 0.11f, Colors.YELLOW, 0.65f),
+        Control(Kind.BUTTON, "USE 2", "G", 0.41f, 0.12f, 0.10f, Colors.ORANGE, 0.60f),
+        Control(Kind.BUTTON, "1", "1", 0.54f, 0.09f, 0.10f, Colors.WHITE, 0.62f),
+        Control(Kind.BUTTON, "2", "2", 0.63f, 0.09f, 0.10f, Colors.WHITE, 0.62f),
+        Control(Kind.BUTTON, "3", "3", 0.72f, 0.09f, 0.10f, Colors.GREY, 0.60f),
+        Control(Kind.BUTTON, "NADE", "5", 0.80f, 0.09f, 0.09f, Colors.ORANGE, 0.60f),
+        Control(Kind.BUTTON, "LOCK", "F1", 0.87f, 0.09f, 0.09f, Colors.GREY, 0.55f),
+        Control(Kind.BUTTON, "ESC", "ESC", 0.95f, 0.09f, 0.09f, Colors.GREY, 0.55f),
+
+        Control(Kind.BUTTON, "PING", "MMB", 0.79f, 0.24f, 0.10f, Colors.SKY, 0.58f),
+        Control(Kind.BUTTON, "EMOTE", "B", 0.88f, 0.24f, 0.09f, Colors.GREY, 0.55f),
+
+        Control(Kind.BUTTON, "SCOPE", "RMB", 0.94f, 0.32f, 0.15f, Colors.ORANGE, 0.74f, aimDrag = true),
+        Control(Kind.BUTTON, "FIRE", "LMB", 0.86f, 0.56f, 0.22f, Colors.RED, 0.76f, aimDrag = true),
+        Control(Kind.BUTTON, "JUMP", "SPACE", 0.94f, 0.78f, 0.16f, Colors.GREEN, 0.74f),
+        Control(Kind.BUTTON, "CROUCH", "C", 0.82f, 0.86f, 0.14f, Colors.BLUE, 0.72f),
+        Control(Kind.BUTTON, "PRONE", "Z", 0.70f, 0.87f, 0.12f, Colors.PURPLE, 0.70f),
+        Control(Kind.BUTTON, "SKILL", "E", 0.60f, 0.78f, 0.13f, Colors.PINK, 0.72f),
+        Control(Kind.BUTTON, "RELOAD", "R", 0.74f, 0.67f, 0.12f, Colors.YELLOW, 0.72f),
+        Control(Kind.BUTTON, "GYRO", "GYRO", 0.50f, 0.88f, 0.10f, Colors.GREY, 0.52f),
     )
 
     /** WASD move, Space jump, Shift sprint, Ctrl crouch, mouse fire / aim, the usual shooter keys. */
@@ -153,13 +224,17 @@ object Presets {
     )
 }
 
-class Profile(var name: String, val controls: MutableList<Control>) {
-    fun toJson(): JSONObject = JSONObject().put("name", name).put("controls", JSONArray().apply {
+class Profile(var name: String, val controls: MutableList<Control>, var theme: String = "") {
+    fun toJson(): JSONObject = JSONObject().put("name", name).put("theme", theme).put("controls", JSONArray().apply {
         controls.forEach { put(it.toJson()) }
     })
 
     companion object {
-        fun fromJson(o: JSONObject) = Profile(o.getString("name"), parseControls(o.getJSONArray("controls")))
+        fun fromJson(o: JSONObject) = Profile(
+            o.getString("name"),
+            parseControls(o.getJSONArray("controls")),
+            o.optString("theme", ""),
+        )
 
         fun parseControls(arr: JSONArray) = MutableList(arr.length()) { Control.fromJson(arr.getJSONObject(it)) }
     }

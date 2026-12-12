@@ -7,6 +7,11 @@ android/app/build/
 *.apk
 *.aab
 
+# Local downloaded/temp assets
+apk/
+logos_raw/
+SHA256SUMS.txt
+
 # Machine specific
 android/local.properties
 .idea/

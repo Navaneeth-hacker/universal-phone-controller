@@ -42,6 +42,7 @@ class Link(private val settings: Settings) {
     private var wheel = 0
     private var fracX = 0f
     private var fracY = 0f
+    private val tapQueue = ArrayDeque<Pair<Int, Int>>()
 
     @Volatile private var running = false
     @Volatile private var reconnectWanted = false
@@ -69,6 +70,11 @@ class Link(private val settings: Settings) {
 
     fun addWheel(n: Int) {
         synchronized(lock) { wheel += n }
+        kick()
+    }
+
+    fun tapKey(linuxCode: Int, mods: Int = 0) {
+        synchronized(lock) { tapQueue.addLast(linuxCode to mods) }
         kick()
     }
 
@@ -110,6 +116,7 @@ class Link(private val settings: Settings) {
         val out = ByteBuffer.allocate(PKT).order(ByteOrder.LITTLE_ENDIAN)
         var t: Transport? = null
         var seq = 0
+        var tapSeq = 0
         var nextPing = 0L
         var nextUsbCheck = 0L
 
@@ -138,8 +145,20 @@ class Link(private val settings: Settings) {
 
             val now = System.nanoTime()
             try {
-                synchronized(lock) { fill(out, T_STATE, ++seq, buttons, mx, my, wheel, session) }
+                var pendingTaps: List<Pair<Int, Int>>? = null
+                synchronized(lock) {
+                    fill(out, T_STATE, ++seq, buttons, mx, my, wheel, session)
+                    if (tapQueue.isNotEmpty()) {
+                        pendingTaps = tapQueue.toList()
+                        tapQueue.clear()
+                    }
+                }
                 t.send(out)
+                pendingTaps?.forEach { (code, mods) ->
+                    val packed = (code.toLong() and 0xFFFFFFFFL) or (mods.toLong() shl 32)
+                    fill(out, T_KEY_TAP, ++tapSeq, packed, 0, 0, 0, session)
+                    t.send(out)
+                }
                 if (now >= nextPing) {
                     fill(out, T_PING, 0, now, 0, 0, 0, session)
                     t.send(out)
@@ -385,6 +404,7 @@ class Link(private val settings: Settings) {
         const val T_BYE: Byte = 4
         const val T_PING: Byte = 5
         const val T_PONG: Byte = 6
+        const val T_KEY_TAP: Byte = 7
 
         const val KEEPALIVE_NS = 50_000_000L
         const val PING_NS = 1_000_000_000L

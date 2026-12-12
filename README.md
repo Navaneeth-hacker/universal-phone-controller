@@ -1,165 +1,139 @@
-# TouchPort
+<div align="center">
+  <img src="universal-controller-logo.svg" width="128" height="128" alt="Universal Phone Controller Logo" />
+  <h1>Universal Phone Controller (TouchPort Enhanced)</h1>
+  <p><strong>Turn any Android phone into an ultra-low-latency (~1 ms) USB/Wi-Fi touch HUD controller, full QWERTY keyboard, and mouse for Linux PC games.</strong></p>
+</div>
 
-**Play PC games with mobile-style touch controls.**
-TouchPort turns an Android phone into a customisable touch HUD (floating joystick, drag-to-aim,
-coloured buttons, gyro aim) for keyboard-and-mouse games on a Linux PC.
-If your hands know mobile shooters, you can play PC shooters the same way.
-
-```
-Android app (touch HUD) ──USB (ADB) or Wi-Fi──► touchport-receiver ──► virtual keyboard + mouse ──► any game
-```
-
-The game only sees a normal keyboard and mouse. TouchPort sends exactly what you touch:
-**no macros, no auto-fire, no aim assistance.**
+---
 
 ## Features
 
-- **Mobile-style controls:** floating joystick (8-way, auto-sprint), drag anywhere on the right side to aim,
-  drag on Fire / ADS to aim while shooting.
-- **Gyro aim:** always on, only while aiming, or while firing or aiming. Yaw or roll, adjustable sensitivity.
-- **Fully customisable HUD:** move, resize, recolour, relabel and rebind every button. Hold or toggle.
-- **Profiles:** one layout per game. Presets for a generic FPS and for The Finals. Share profiles as text.
-- **Low latency:** USB (ADB) about 1 ms, Wi-Fi 2–5 ms. Touches are sent as they happen (no per-frame
-  batching on Android 11+), on a high-priority thread, with Wi-Fi in low-latency mode.
-- **Safe:** every packet carries the full state, so a lost packet never leaves a key stuck. Keys release
-  when the app closes or the connection drops for 500 ms.
-- **Small:** the app has no libraries (about 90 KB). The receiver is one C file with no dependencies.
+- **USB (ADB) & Wi-Fi Low-Latency Link:** Automatically tunnels over USB via `adb reverse tcp:47800 tcp:47800` (~1 ms latency, no Wi-Fi required) or connects over local Wi-Fi / USB tethering.
+- **Kernel-Level Virtual Keyboard & Mouse (`/dev/uinput`):** Works natively on **Wayland** (GNOME/Mutter, KDE, Hyprland), **XWayland**, and **X11** with `ID_INPUT_KEYBOARD=1` and `EV_REP` support—no mods or game memory edits required.
+- **Built-In On-Screen QWERTY Keyboard (`KEYBD` / `⌨`):** Type Minecraft commands, JEI/Creative recipe searches (`_`, `:`, `/`, `@`, `#`, `$`), chat messages, and `Ctrl`/`Shift`/`Alt` shortcuts directly inside the controller without switching apps.
+- **Look-Around Screen Tap Gestures:** Drag anywhere in the open aim zone to move the camera/cursor, **1-finger tap** to Left-Click (`LMB`), and **2-finger tap** to Right-Click (`RMB`)—all customizable in **⚙ → Settings**.
+- **Full Self-Service Customization (`⚙ → Edit layout`):** Drag, resize, recolor, and rebind any button; add `+ Shift` / `+ Ctrl` / `+ Alt` modifier combos; toggle **double-tap on press** (e.g., 1-tap double-Space to fly in Minecraft Creative); switch between hold and toggle modes; enable gyro aim.
+- **14 Ready-to-Play Game HUD Profiles (with Themed Overlays & Logos):**
+  1. **Counter-Strike 2** — Minimal white/yellow HUD, radar, timer/score, HP/armor, AK-47 ammo, static crosshair, kill feed
+  2. **Dota 2** — Crimson/gold ornate HUD, minimap, timer/score, HP/mana, `Q/W/E/R`, arrow camera pan
+  3. **PUBG: Battlegrounds** — Tactical amber HUD, Erangel minimap, compass/alive/kills, boost gauge, lean `Q`/`E`, prone `Z`
+  4. **League of Legends** — Hextech gold/teal HUD, Rift minimap, `Q/W/E/R` + `D/F` spells, attack-move, recall
+  5. **Valorant** — Red/white angular HUD, Ascent radar, `C/Q/E/X` abilities, spike/buy, tight cyan crosshair
+  6. **Fortnite** — Electric blue/gold HUD, storm radar, health/shield, build keys (`WALL`/`FLOOR`/`STAIR`/`ROOF`/`EDIT`)
+  7. **Minecraft** *(+ **Minecraft Creative** & **Minecraft Full Keys**)* — Pixel green/cyan HUD, `XYZ` coords, hearts/armor, 9-slot hotbar, built-in `KEYBD` for recipe search
+  8. **Roblox** — Clean rounded blue/white HUD, arena zone, shift-lock toggle, tool hotbar `1–4`
+  9. **Phantom Blade Zero** — Dark Wuxia crimson/gold HUD, Vitality & Sha-Chi bars, Parry `F`, Light/Heavy, Phantom Arts `Q`/`E`
+  10. **Delta Force** — Spec-ops green angular HUD, squad radar, HP/plates, lean `Q`/`E`, gadget/tactical keys
+  11. **Free Fire** — Dedicated drag-headshot HUD (left/right `FIRE`, `SCOPE`, `GLOO`, `MED`, `SKILL`, `LOOT`, `PRONE`)
+  12. **CPM 2** *(Car Parking Multiplayer 2)* — Steering `◀`/`▶`, `GAS`/`BRAKE`/`H-BRK` pedals, walk stick, gears, lights, horn, signals
+
+---
 
 ## Requirements
 
-- **PC:** Linux with `/dev/uinput` (any modern distribution). Windows and macOS are not supported yet.
-- **Phone:** Android 9 or newer. A gyroscope for gyro aim.
-- **For USB:** `adb` on the PC and USB debugging on the phone.
+- **PC:** Linux (`Fedora`, `Ubuntu`, `Arch`, etc.) with `/dev/uinput`, `gcc`/`cc`, `make`, and `adb` (`android-tools` or Android SDK `platform-tools`).
+- **Phone:** Android 9.0+ with **Developer Options → USB Debugging** enabled (for USB mode).
+- **Building the APK (optional):** Java 17+ / 21 / 25 + Android SDK (`compileSdk 36`, `build-tools 35.0.0`).
 
-## Quick start
+---
 
-### 1. PC: build and run the receiver
+## Quick Setup (One Command)
 
-```sh
-git clone https://github.com/9u3u3/TouchPort.git
+1. Plug your Android phone into your PC via USB and accept the **Allow USB debugging** prompt on your phone.
+2. Clone this repository and run `./setup.sh`:
+
+```bash
+git clone <YOUR_GITHUB_REPO_URL>
 cd TouchPort
-./start.sh
+chmod +x setup.sh start.sh
+./setup.sh
 ```
 
-`start.sh` builds the receiver (needs `gcc` and `make`), opens the app on the phone when it is plugged in,
-and cleans up when you press Ctrl+C.
+What `./setup.sh` does automatically:
+- Compiles `receiver/touchport-receiver`
+- Installs `/etc/udev/rules.d/60-touchport-uinput.rules` so your desktop user can access `/dev/uinput` without `sudo`
+- Installs the `universal-phone-controller` CLI command (`~/.local/bin/`) and **Universal Phone Controller** app-menu shortcut (`~/.local/share/applications/`)
+- Builds/installs the Android APK onto your connected phone via `adb install`
+- Imports all game HUD profiles (`minecraft-profile.json`) onto your phone
 
-The receiver needs write access to `/dev/uinput`. If it says `Permission denied`, allow your user:
+---
 
-```sh
-echo 'KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/60-touchport-uinput.rules
-sudo usermod -aG input "$USER"   # then log out and in again
-sudo udevadm control --reload && sudo udevadm trigger
+## Manual Setup Guide
+
+### 1. Build the Linux Receiver
+```bash
+make -C receiver
 ```
 
-### 2. Phone: install the app
+### 2. Grant `/dev/uinput` Permission (One-Time)
+Without this rule, Linux restricts `/dev/uinput` to `root` and games on Wayland/X11 will receive `0 input`:
 
-Download the APK from the [Releases](https://github.com/9u3u3/TouchPort/releases) page, or build it:
+```bash
+echo 'KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/60-touchport-uinput.rules
+sudo udevadm control --reload
+sudo udevadm trigger /dev/uinput
+```
 
-```sh
+Verify your user has write access:
+```bash
+ls -la /dev/uinput
+# Should show rw- for your user ACL or group (e.g., crw-rw----+ 1 root input ...)
+```
+
+### 3. Build & Install the Android App
+```bash
 cd android
-./gradlew assembleRelease
+./gradlew -PdebugSign assembleRelease
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-### 3. Connect
+### 4. Import All 14 Game HUD Profiles (Optional)
+Launch the app once on your phone so Android creates its data folder, then push `minecraft-profile.json` as `import.json`:
 
-| Mode | How | Delay |
-|---|---|---|
-| **USB (ADB)**, recommended | Turn on USB debugging, plug in, run the receiver. The app uses it automatically. | ~1 ms |
-| **Wi-Fi** | Same network. The app finds the PC by itself. | 2–5 ms |
-| **USB tethering** | Turn on USB tethering on the phone. Works like Wi-Fi, over the cable. | ~1 ms |
-| **Manual IP** | Gear → Settings → Connection, if your router blocks discovery. | 2–5 ms |
-
-The bottom line of the HUD shows the profile, the connection and the measured round-trip time.
-
-**Wi-Fi and tethering need UDP port 47800 open on the PC.** If you use a firewall, allow it for your
-local network only, for example with nftables:
-
-```sh
-sudo nft add rule inet filter input ip saddr 192.168.1.0/24 udp dport 47800 accept
+```bash
+adb shell am start -n dev.touchport/dev.touchport.MainActivity
+sleep 2
+adb shell mkdir -p /sdcard/Android/data/dev.touchport/files
+adb push minecraft-profile.json /sdcard/Android/data/dev.touchport/files/import.json
+adb shell am force-stop dev.touchport
+adb shell am start -n dev.touchport/dev.touchport.MainActivity
 ```
 
-USB with ADB does not need any firewall change.
+---
 
-Note: the phone's touch screen itself adds about 15–40 ms. No connection can remove that.
+## How to Use
 
-## Using the app
+1. Connect your phone via USB (with USB Debugging enabled) and run:
+   ```bash
+   universal-phone-controller
+   ```
+   *(Or run `./start.sh` from the repository directory.)*
+2. TouchPort opens automatically on your phone and connects via `USB (ADB)`.
+3. **Switch Games:** Tap the **`⚙` gear** (top-left) → **Profiles** → pick any game (`Counter-Strike 2`, `Minecraft Creative`, `Valorant`, `Free Fire`, `CPM 2`, etc.).
+4. **Customize Buttons & Functions:** Tap **`⚙` → Edit layout**:
+   - Drag any button or joystick to reposition it.
+   - Tap a button to change its **Label**, **Key / Function** (includes `/`, `F1`–`F12`, `Delete`, `Home`, `End`, mouse clicks, wheel, `Keyboard`, `Gyro`), **Modifiers** (`+ Shift`, `+ Ctrl`, `+ Alt`), **Double-tap**, **Color**, **Size**, **Opacity**, **Toggle**, or **Drag-to-aim**.
+5. **Customize Screen Tap Gestures & HUD Theme:** Tap **`⚙` → Settings**:
+   - Configure **1-finger tap** (default `Mouse left`) and **2-finger tap** (default `Mouse right`) on the look-around area.
+   - Adjust touch sensitivity, gyro aim mode, joystick zone, vibration, and toggle **Show themed game HUD overlay**.
+6. **Built-In Keyboard:** Tap **`⌨`** (top-left) or any **`KEYBD`** button to type searches, commands, or shortcuts; tap **`HIDE`**, tap above the keyboard, or press Back to return to gameplay.
+7. **Stop:** Press `Ctrl+C` in the PC terminal to cleanly close the app on the phone and release all virtual keys.
 
-Tap the **gear** (top left):
+---
 
-- **Edit layout:** drag controls to move them. Tap a control to change its label, key, colour, size,
-  opacity, hold or toggle, and drag-to-aim. **+ Add** adds a button. **Reset** loads a preset. **Done** saves.
-- **Profiles:** switch games, make a new profile from a preset or a copy, rename, delete,
-  **share** a profile as text, or **import** one from the clipboard.
-- **Settings:** connection mode, touch sensitivity, gyro mode and sensitivity, joystick area, vibration.
+## Troubleshooting
 
-Tips:
+- **0 input / keyboard doesn't work on Wayland or XWayland:**
+  - Make sure `/dev/uinput` permissions are set (step 2 above) and no stale `touchport-receiver` process is running (`pkill -x touchport-receiver`).
+  - Verify `udevadm info --query=all --name=/dev/input/eventX` shows `ID_INPUT_KEYBOARD=1` on `TouchPort Keyboard` and `ID_INPUT_MOUSE=1` on `TouchPort Mouse`.
+- **`adb: command not found`:**
+  - Install `android-tools` (`sudo dnf install android-tools` on Fedora / `sudo apt install adb` on Ubuntu) or add `$HOME/Android/Sdk/platform-tools` to `PATH`.
+- **Wi-Fi mode doesn't connect:**
+  - Open UDP port `47800` in your PC firewall (USB ADB mode does not require any firewall changes).
 
-- Set sensitivity in the app first, then fine-tune with the game's own sensitivity.
-- If aim feels uneven, turn off mouse acceleration in your desktop (for example `accel-profile "flat"`).
-- Back does nothing during play, so a stray swipe cannot close the HUD. Press Home to leave.
+---
 
-## Keys
+## Credits & License
 
-Buttons can press any of: mouse left / right / middle / 4 / 5, wheel up / down, A–Z, 0–9, F1–F9,
-Space, Shift, Ctrl, Alt, Tab, Esc, Enter, Caps Lock, Backspace, `` ` ``, arrow keys,
-and the special "Gyro on / off". The joystick sends W A S D (or the arrow keys) plus a sprint key.
-
-## Presets
-
-| Preset | For |
-|---|---|
-| Generic FPS | Most shooters with standard WASD / mouse bindings |
-| The Finals | The Finals' default PC bindings (gadgets, specialization, ping, …) |
-| Blank | Only a joystick: build your own |
-
-Made a good layout for a game? Share it (gear → Profiles → Manage → Share) and open an issue or a
-pull request so others can use it.
-
-## Anti-cheat
-
-TouchPort creates a standard virtual keyboard and mouse through the Linux kernel (`uinput`), the same
-mechanism that many input tools use. It does not touch game files or memory. It cannot promise that
-every anti-cheat accepts virtual input devices: check the rules of the game you play.
-
-## How it works
-
-- `receiver/touchport-receiver.c` creates two `uinput` devices (keyboard and mouse) and listens on
-  port 47800: UDP on all interfaces (Wi-Fi, tethering) and TCP on localhost (USB through `adb reverse`,
-  which it sets up by itself).
-- The app sends a 32-byte packet on every change and every 50 ms. Packet layout (little-endian):
-
-| Offset | Size | Field |
-|---|---|---|
-| 0 | 2 | magic `"TP"` |
-| 2 | 1 | version (1) |
-| 3 | 1 | type: 1 state, 2 discover, 3 discover reply, 4 bye, 5 ping, 6 pong |
-| 4 | 4 | sequence number |
-| 8 | 8 | held keys, a bit mask (see `KEYMAP` in the receiver and `Keys.kt`) |
-| 16 | 12 | cumulative mouse X, mouse Y, wheel (i32 each) |
-| 28 | 4 | session id |
-
-Discovery replies are 64 bytes with the PC's host name at offset 32.
-
-## Project layout
-
-```
-receiver/        Linux receiver (C, no dependencies)
-android/         Android app (Kotlin, no libraries)
-start.sh         Builds and runs the receiver, opens the app on a plugged-in phone
-```
-
-## Roadmap ideas
-
-- Windows receiver
-- Virtual gamepad mode for controller-only games
-- More presets
-
-Contributions are welcome.
-
-## License
-
-[MIT](LICENSE)
-
-TouchPort is not affiliated with Embark Studios or any game it can be used with.
+- Built on top of **[TouchPort](https://github.com/9u3u3/TouchPort)**, licensed under the [MIT License](LICENSE).
+- All game titles and logos displayed in the HUD theme overlays belong to their respective owners and are included purely for personal HUD identification.

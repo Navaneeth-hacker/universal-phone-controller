@@ -34,8 +34,18 @@ object Dialogs {
         if (edit.kind == Kind.BUTTON) {
             box.addView(caption(ctx, "Label"))
             box.addView(name)
-            box.addView(caption(ctx, "Key it presses"))
-            box.addView(keySpinner(ctx, edit.key) { edit.keyId = it.id })
+            box.addView(caption(ctx, "Key or function"))
+            box.addView(keySpinner(ctx, Keys.all, edit.key) { edit.keyId = it.id })
+            box.addView(caption(ctx, "Modifiers (optional combo)"))
+            box.addView(check(ctx, "+ Shift", (edit.mods and 1) != 0) {
+                edit.mods = if (it) edit.mods or 1 else edit.mods and 1.inv()
+            })
+            box.addView(check(ctx, "+ Ctrl", (edit.mods and 2) != 0) {
+                edit.mods = if (it) edit.mods or 2 else edit.mods and 2.inv()
+            })
+            box.addView(check(ctx, "+ Alt", (edit.mods and 4) != 0) {
+                edit.mods = if (it) edit.mods or 4 else edit.mods and 4.inv()
+            })
         }
 
         box.addView(caption(ctx, "Colour"))
@@ -45,6 +55,7 @@ object Dialogs {
         box.addView(slider(ctx, "Opacity", 15, 100, (edit.alpha * 100).toInt(), { "$it%" }) { edit.alpha = it / 100f })
 
         if (edit.kind == Kind.BUTTON) {
+            box.addView(check(ctx, "Send double-tap on press (e.g. double-Space to fly)", edit.doubleTap) { edit.doubleTap = it })
             box.addView(check(ctx, "Toggle (tap on, tap off) instead of hold", edit.toggle) { edit.toggle = it })
             box.addView(check(ctx, "Drag on this button also aims", edit.aimDrag) { edit.aimDrag = it })
         } else {
@@ -52,7 +63,7 @@ object Dialogs {
             box.addView(check(ctx, "Arrow keys instead of W A S D", edit.arrows) { edit.arrows = it })
             box.addView(check(ctx, "Auto-sprint when pushed fully forward", edit.autoSprint) { edit.autoSprint = it })
             box.addView(caption(ctx, "Sprint key"))
-            box.addView(keySpinner(ctx, edit.sprintKey) { edit.sprintKeyId = it.id })
+            box.addView(keySpinner(ctx, Keys.all, edit.sprintKey) { edit.sprintKeyId = it.id })
         }
 
         AlertDialog.Builder(ctx, THEME)
@@ -182,11 +193,19 @@ object Dialogs {
         box.addView(ip)
 
         // Touch aim
-        box.addView(header(ctx, "Touch aim"))
+        box.addView(header(ctx, "Touch aim & screen tap"))
         var sens = s.sens
         var invertY = s.invertY
+        var aimTapKeyId = s.aimTapKeyId
+        var aimTwoFingerTapKeyId = s.aimTwoFingerTapKeyId
+        var tapClickMs = s.tapClickMs
         box.addView(slider(ctx, "Sensitivity", 5, 500, (sens * 100).toInt(), { "%.2f".format(it / 100f) }) { sens = it / 100f })
         box.addView(check(ctx, "Invert vertical", invertY) { invertY = it })
+        box.addView(caption(ctx, "1-finger tap on look-around screen"))
+        box.addView(keySpinner(ctx, Keys.allWithNone, Keys.byId(aimTapKeyId)) { aimTapKeyId = it.id })
+        box.addView(caption(ctx, "2-finger tap on look-around screen"))
+        box.addView(keySpinner(ctx, Keys.allWithNone, Keys.byId(aimTwoFingerTapKeyId)) { aimTwoFingerTapKeyId = it.id })
+        box.addView(slider(ctx, "Tap max duration", 120, 450, tapClickMs, { "$it ms" }) { tapClickMs = it })
 
         // Gyro
         box.addView(header(ctx, "Gyro aim"))
@@ -214,10 +233,12 @@ object Dialogs {
         box.addView(header(ctx, "HUD"))
         var joyZone = s.joyZone
         var haptics = s.haptics
+        var showHudTheme = s.showHudTheme
         box.addView(slider(ctx, "Floating joystick area", 20, 60, (joyZone * 100).toInt(), { "$it% of width" }) {
             joyZone = it / 100f
         })
         box.addView(check(ctx, "Vibrate on button press", haptics) { haptics = it })
+        box.addView(check(ctx, "Show themed game HUD overlay (logo, minimap, bars)", showHudTheme) { showHudTheme = it })
 
         AlertDialog.Builder(ctx, THEME)
             .setTitle("Settings")
@@ -227,6 +248,9 @@ object Dialogs {
                 s.manualIp = ip.text.toString().trim()
                 s.sens = sens
                 s.invertY = invertY
+                s.aimTapKeyId = aimTapKeyId
+                s.aimTwoFingerTapKeyId = aimTwoFingerTapKeyId
+                s.tapClickMs = tapClickMs
                 s.gyroMode = gyroMode
                 s.gyroSens = gyroSens
                 s.gyroRoll = gyroRoll
@@ -234,6 +258,7 @@ object Dialogs {
                 s.gyroInvertY = gyroInvY
                 s.joyZone = joyZone
                 s.haptics = haptics
+                s.showHudTheme = showHudTheme
                 s.save()
                 onSave()
             }
@@ -310,12 +335,12 @@ object Dialogs {
         }
     }
 
-    private fun keySpinner(ctx: Context, selected: Key, onPick: (Key) -> Unit) = Spinner(ctx).apply {
-        adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, Keys.all.map { it.label })
-        setSelection(Keys.all.indexOf(selected))
+    private fun keySpinner(ctx: Context, options: List<Key>, selected: Key, onPick: (Key) -> Unit) = Spinner(ctx).apply {
+        adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, options.map { it.label })
+        setSelection(options.indexOfFirst { it.id == selected.id }.coerceAtLeast(0))
         onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                onPick(Keys.all[pos])
+                onPick(options[pos])
             }
 
             override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
