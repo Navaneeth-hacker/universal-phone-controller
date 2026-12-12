@@ -238,7 +238,7 @@ object Dialogs {
             joyZone = it / 100f
         })
         box.addView(check(ctx, "Vibrate on button press", haptics) { haptics = it })
-        box.addView(check(ctx, "Show themed game HUD overlay (logo, minimap, bars)", showHudTheme) { showHudTheme = it })
+        box.addView(check(ctx, "Show game logo and theme accent on HUD", showHudTheme) { showHudTheme = it })
 
         AlertDialog.Builder(ctx, THEME)
             .setTitle("Settings")

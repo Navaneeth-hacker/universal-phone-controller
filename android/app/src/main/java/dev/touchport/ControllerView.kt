@@ -524,7 +524,7 @@ class ControllerView(
     // ---- Drawing ----
 
     override fun onDraw(canvas: Canvas) {
-        if (settings.showHudTheme) hudTheme.draw(canvas, store.current, width, height, dp)
+        if (settings.showHudTheme) hudTheme.draw(canvas, store.current, width, dp)
         for (i in controls.indices) {
             val c = controls[i]
             if (c.kind == Kind.JOYSTICK) drawJoystick(canvas, c) else drawButton(canvas, c)

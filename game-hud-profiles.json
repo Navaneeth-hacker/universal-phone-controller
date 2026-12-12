@@ -12,15 +12,7 @@
           "accent": "#F5C518",
           "background": "#10151D"
         },
-        "font_style": "SANS_SERIF_BOLD / minimal tactical",
-        "hud_elements": [
-          "top-left radar (Mirage A Site)",
-          "top-center timer/score (1:42 | CT 11-9 T)",
-          "top-right kill feed",
-          "bottom-left/center HP 100 & Armor 100",
-          "ammo 30/90 AK-47",
-          "center static CS2 crosshair"
-        ]
+        "font_style": "SANS_SERIF_BOLD / minimal tactical"
       },
       "controls": [
         {
@@ -377,15 +369,7 @@
           "accent": "#E53935",
           "background": "#160E0F"
         },
-        "font_style": "SERIF_BOLD / ornate ancient",
-        "hud_elements": [
-          "bottom-left minimap (Radiant Mid)",
-          "top-center timer/score (24:18 | RAD 28-24 DIRE)",
-          "top-right kill feed",
-          "HP 1840 & Mana 920",
-          "Q/W/E/R + Gold 2450",
-          "MOBA diamond reticle"
-        ]
+        "font_style": "SERIF_BOLD / ornate ancient"
       },
       "controls": [
         {
@@ -724,15 +708,7 @@
           "accent": "#DCE3EA",
           "background": "#131618"
         },
-        "font_style": "MONOSPACE_BOLD / tactical military",
-        "hud_elements": [
-          "bottom-right minimap (Erangel 0:48)",
-          "top-center compass/alive/kills",
-          "top-right kill feed",
-          "HP 94 & Boost 80%",
-          "ammo 30/120 M416",
-          "tactical hipfire crosshair"
-        ]
+        "font_style": "MONOSPACE_BOLD / tactical military"
       },
       "controls": [
         {
@@ -1125,15 +1101,7 @@
           "accent": "#0AC8B9",
           "background": "#091428"
         },
-        "font_style": "SERIF_BOLD / hextech gold-teal",
-        "hud_elements": [
-          "bottom-right minimap (Summoner's Rift)",
-          "top-center timer/score (18:45 | 14 vs 11)",
-          "top-right kill feed",
-          "HP 1650 & Mana 680",
-          "Q/W/E/R + D/F + CS 162",
-          "hextech reticle"
-        ]
+        "font_style": "SERIF_BOLD / hextech gold-teal"
       },
       "controls": [
         {
@@ -1490,15 +1458,7 @@
           "accent": "#ECE8E1",
           "background": "#0F1923"
         },
-        "font_style": "SANS_SERIF_BOLD / red-white angular",
-        "hud_elements": [
-          "top-left angular radar (Ascent Mid)",
-          "top-center timer/score (0:54 | 10-8)",
-          "top-right angular kill feed",
-          "HP 100 & Shield 50",
-          "C/Q/E/X + 25/75 Vandal",
-          "cyan dot + inner-line crosshair"
-        ]
+        "font_style": "SANS_SERIF_BOLD / red-white angular"
       },
       "controls": [
         {
@@ -1909,15 +1869,7 @@
           "accent": "#FFD426",
           "background": "#101B33"
         },
-        "font_style": "SANS_SERIF_BOLD / vibrant electric blue",
-        "hud_elements": [
-          "top-right storm radar (0:42)",
-          "top-center alive/elims (18 | 7)",
-          "top-right kill feed",
-          "HP 100 & Shield 100",
-          "Wood/Brick/Metal + AR 30",
-          "white spread reticle"
-        ]
+        "font_style": "SANS_SERIF_BOLD / vibrant electric blue"
       },
       "controls": [
         {
@@ -2328,14 +2280,7 @@
           "accent": "#55FFFF",
           "background": "#161916"
         },
-        "font_style": "MONOSPACE_BOLD / pixel blocky",
-        "hud_elements": [
-          "top-left XYZ coords minimap",
-          "top-center Day/Time",
-          "top-right kill feed",
-          "bottom-center hearts/armor & 9-slot pixel hotbar",
-          "center + crosshair"
-        ]
+        "font_style": "MONOSPACE_BOLD / pixel blocky"
       },
       "controls": [
         {
@@ -2674,14 +2619,7 @@
           "accent": "#FFFFFF",
           "background": "#17191E"
         },
-        "font_style": "SANS_SERIF_BOLD / clean rounded",
-        "hud_elements": [
-          "top-left arena zone",
-          "top-center round timer & rank",
-          "top-right tag feed",
-          "HP 100/100 & tool hotbar 1-3",
-          "shift-lock ring crosshair"
-        ]
+        "font_style": "SANS_SERIF_BOLD / clean rounded"
       },
       "controls": [
         {
@@ -3020,15 +2958,7 @@
           "accent": "#D4AF37",
           "background": "#120B0C"
         },
-        "font_style": "SERIF_BOLD / dark wuxia ink-gold",
-        "hud_elements": [
-          "bottom-left area compass (Pangshui Courtyard)",
-          "top-center duel timer & parry state",
-          "top-right deflect feed",
-          "Vitality 92% & Sha-Chi 3/3",
-          "Chain 14x Phantom Edge",
-          "crimson-gold lock-on diamond"
-        ]
+        "font_style": "SERIF_BOLD / dark wuxia ink-gold"
       },
       "controls": [
         {
@@ -3331,15 +3261,7 @@
           "accent": "#94A3B8",
           "background": "#0B1114"
         },
-        "font_style": "MONOSPACE_BOLD / spec-ops green",
-        "hud_elements": [
-          "bottom-left squad radar (Havoc Obj A)",
-          "top-center bearing/timer (090\u00b0 E | 12:40)",
-          "top-right kill feed",
-          "HP 100 & Plate 3/3",
-          "30/150 M4A1 & Gadget",
-          "tactical green reticle"
-        ]
+        "font_style": "MONOSPACE_BOLD / spec-ops green"
       },
       "controls": [
         {

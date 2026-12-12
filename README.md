@@ -38,17 +38,17 @@
 - **Built-In On-Screen QWERTY Keyboard (`KEYBD` / `⌨`):** Type Minecraft commands, JEI/Creative recipe searches (`_`, `:`, `/`, `@`, `#`, `$`), chat messages, and `Ctrl`/`Shift`/`Alt` shortcuts directly inside the controller without switching apps.
 - **Look-Around Screen Tap Gestures:** Drag anywhere in the open aim zone to move the camera/cursor, **1-finger tap** to Left-Click (`LMB`), and **2-finger tap** to Right-Click (`RMB`)—all customizable in **⚙ → Settings**.
 - **Full Self-Service Customization (`⚙ → Edit layout`):** Drag, resize, recolor, and rebind any button; add `+ Shift` / `+ Ctrl` / `+ Alt` modifier combos; toggle **double-tap on press** (e.g., 1-tap double-Space to fly in Minecraft Creative); switch between hold and toggle modes; enable gyro aim.
-- **14 Ready-to-Play Game HUD Profiles Across 12 Titles (with Themed Overlays & Logos):**
-  1. **Counter-Strike 2** — Minimal white/yellow HUD, radar, timer/score, HP/armor, AK-47 ammo, static crosshair, kill feed
-  2. **Dota 2** — Crimson/gold ornate HUD, minimap, timer/score, HP/mana, `Q/W/E/R`, arrow camera pan
-  3. **PUBG: Battlegrounds** — Tactical amber HUD, Erangel minimap, compass/alive/kills, boost gauge, lean `Q`/`E`, prone `Z`
-  4. **League of Legends** — Hextech gold/teal HUD, Rift minimap, `Q/W/E/R` + `D/F` spells, attack-move, recall
-  5. **Valorant** — Red/white angular HUD, Ascent radar, `C/Q/E/X` abilities, spike/buy, tight cyan crosshair
-  6. **Fortnite** — Electric blue/gold HUD, storm radar, health/shield, build keys (`WALL`/`FLOOR`/`STAIR`/`ROOF`/`EDIT`)
-  7. **Minecraft** *(+ **Minecraft Creative** & **Minecraft Full Keys**)* — Pixel green/cyan HUD, `XYZ` coords, hearts/armor, 9-slot hotbar, built-in `KEYBD` for recipe search
-  8. **Roblox** — Clean rounded blue/white HUD, arena zone, shift-lock toggle, tool hotbar `1–4`
-  9. **Phantom Blade Zero** — Dark Wuxia crimson/gold HUD, Vitality & Sha-Chi bars, Parry `F`, Light/Heavy, Phantom Arts `Q`/`E`
-  10. **Delta Force** — Spec-ops green angular HUD, squad radar, HP/plates, lean `Q`/`E`, gadget/tactical keys
+- **14 Ready-to-Play Game HUD Profiles Across 12 Titles (with Game Logos & Theme Accents):**
+  1. **Counter-Strike 2** — Minimal white/yellow theme accent & logo, buy/scoreboard/drop/ping/reload/grenade controls
+  2. **Dota 2** — Gold theme accent & logo, `Q/W/E/R`, items, shop, courier, arrow camera pan
+  3. **PUBG: Battlegrounds** — Amber theme accent & logo, lean `Q`/`E`, prone `Z`, ADS, map/inventory/meds
+  4. **League of Legends** — Hextech gold theme accent & logo, `Q/W/E/R` + `D/F` spells, attack-move, recall
+  5. **Valorant** — Red theme accent & logo, `C/Q/E/X` abilities, spike/buy, ADS, crouch/walk
+  6. **Fortnite** — Electric blue theme accent & logo, build keys (`WALL`/`FLOOR`/`STAIR`/`ROOF`/`EDIT`)
+  7. **Minecraft** *(+ **Minecraft Creative** & **Minecraft Full Keys**)* — Green theme accent & logo, 9-slot hotbar, built-in `KEYBD` for recipe search, double-Space fly
+  8. **Roblox** — Blue theme accent & logo, shift-lock toggle, tool hotbar `1–4`
+  9. **Phantom Blade Zero** — Crimson theme accent & logo, Parry `F`, Light/Heavy, Phantom Arts `Q`/`E`
+  10. **Delta Force** — Spec-ops green theme accent & logo, lean `Q`/`E`, gadget/tactical keys
   11. **Free Fire** — Dedicated drag-headshot HUD (left/right `FIRE`, `SCOPE`, `GLOO`, `MED`, `SKILL`, `LOOT`, `PRONE`)
   12. **CPM 2** *(Car Parking Multiplayer 2)* — Steering `◀`/`▶`, `GAS`/`BRAKE`/`H-BRK` pedals, walk stick, gears, lights, horn, signals
 
