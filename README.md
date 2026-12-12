@@ -2,6 +2,29 @@
   <img src="universal-controller-logo.svg" width="128" height="128" alt="Universal Phone Controller Logo" />
   <h1>Universal Phone Controller (TouchPort Enhanced)</h1>
   <p><strong>Turn any Android phone into an ultra-low-latency (~1 ms) USB/Wi-Fi touch HUD controller, full QWERTY keyboard, and mouse for Linux &amp; Windows PC games.</strong></p>
+
+  <p>
+    <a href="https://github.com/Navaneeth-hacker/universal-phone-controller/releases/latest">
+      <img src="https://img.shields.io/github/v/release/Navaneeth-hacker/universal-phone-controller?style=flat-square&amp;color=blue" alt="Latest Release" />
+    </a>
+    <a href="https://github.com/Navaneeth-hacker/universal-phone-controller/actions/workflows/build.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/Navaneeth-hacker/universal-phone-controller/build.yml?branch=main&amp;style=flat-square" alt="Build Status" />
+    </a>
+    <a href="LICENSE">
+      <img src="https://img.shields.io/github/license/Navaneeth-hacker/universal-phone-controller?style=flat-square" alt="MIT License" />
+    </a>
+    <img src="https://img.shields.io/badge/Platforms-Android%209%2B%20%7C%20Linux%20%7C%20Windows%2010%2F11-brightgreen?style=flat-square" alt="Platforms" />
+  </p>
+
+  <p>
+    <a href="#features">Features</a> •
+    <a href="#how-it-works">How It Works</a> •
+    <a href="#quick-setup--windows-1011">Windows Setup</a> •
+    <a href="#quick-setup--linux-one-command">Linux Setup</a> •
+    <a href="#how-to-use">How to Use</a> •
+    <a href="#project-structure">Project Structure</a> •
+    <a href="#troubleshooting">Troubleshooting</a>
+  </p>
 </div>
 
 ---
@@ -15,7 +38,7 @@
 - **Built-In On-Screen QWERTY Keyboard (`KEYBD` / `⌨`):** Type Minecraft commands, JEI/Creative recipe searches (`_`, `:`, `/`, `@`, `#`, `$`), chat messages, and `Ctrl`/`Shift`/`Alt` shortcuts directly inside the controller without switching apps.
 - **Look-Around Screen Tap Gestures:** Drag anywhere in the open aim zone to move the camera/cursor, **1-finger tap** to Left-Click (`LMB`), and **2-finger tap** to Right-Click (`RMB`)—all customizable in **⚙ → Settings**.
 - **Full Self-Service Customization (`⚙ → Edit layout`):** Drag, resize, recolor, and rebind any button; add `+ Shift` / `+ Ctrl` / `+ Alt` modifier combos; toggle **double-tap on press** (e.g., 1-tap double-Space to fly in Minecraft Creative); switch between hold and toggle modes; enable gyro aim.
-- **14 Ready-to-Play Game HUD Profiles (with Themed Overlays & Logos):**
+- **14 Ready-to-Play Game HUD Profiles Across 12 Titles (with Themed Overlays & Logos):**
   1. **Counter-Strike 2** — Minimal white/yellow HUD, radar, timer/score, HP/armor, AK-47 ammo, static crosshair, kill feed
   2. **Dota 2** — Crimson/gold ornate HUD, minimap, timer/score, HP/mana, `Q/W/E/R`, arrow camera pan
   3. **PUBG: Battlegrounds** — Tactical amber HUD, Erangel minimap, compass/alive/kills, boost gauge, lean `Q`/`E`, prone `Z`
@@ -28,6 +51,16 @@
   10. **Delta Force** — Spec-ops green angular HUD, squad radar, HP/plates, lean `Q`/`E`, gadget/tactical keys
   11. **Free Fire** — Dedicated drag-headshot HUD (left/right `FIRE`, `SCOPE`, `GLOO`, `MED`, `SKILL`, `LOOT`, `PRONE`)
   12. **CPM 2** *(Car Parking Multiplayer 2)* — Steering `◀`/`▶`, `GAS`/`BRAKE`/`H-BRK` pedals, walk stick, gears, lights, horn, signals
+
+---
+
+## How It Works
+
+The Android client (`dev.touchport`) streams compact **32-byte state packets** over port `47800` to the lightweight C receiver running on your PC:
+
+- **USB Mode (Recommended):** Automatically establishes `adb reverse tcp:47800 tcp:47800` and streams over TCP `127.0.0.1:47800` (~1 ms latency, zero Wi-Fi jitter, no firewall rules needed).
+- **Wi-Fi / USB Tethering Mode:** Discovers the PC receiver over UDP `0.0.0.0:47800` on the local network.
+- **Zero Stuck Keys by Design:** Every packet carries the full held-key state plus cumulative mouse deltas, and the receiver automatically releases all inputs after a 500 ms idle or disconnect timeout.
 
 ---
 
@@ -144,6 +177,24 @@ adb shell am start -n dev.touchport/dev.touchport.MainActivity
    - Adjust touch sensitivity, gyro aim mode, joystick zone, vibration, and toggle **Show themed game HUD overlay**.
 6. **Built-In Keyboard:** Tap **`⌨`** (top-left) or any **`KEYBD`** button to type searches, commands, or shortcuts; tap **`HIDE`**, tap above the keyboard, or press Back to return to gameplay.
 7. **Stop:** Press `Ctrl+C` in the PC terminal to cleanly close the app on the phone and release all virtual keys.
+
+---
+
+## Project Structure
+
+```text
+universal-phone-controller/
+├── android/                       # Kotlin Android app (TouchPort client, HUD themes, QWERTY overlay, gyro)
+├── receiver/
+│   ├── touchport-receiver.c       # Linux /dev/uinput virtual keyboard & mouse receiver (Wayland & X11)
+│   ├── touchport-receiver-win.c   # Windows Win32 SendInput hardware-scancode receiver
+│   └── Makefile
+├── minecraft-profile.json         # Importable bundle containing all 14 ready-to-play game profiles
+├── game-hud-profiles.json         # Themed HUD overlay definitions & logos
+├── setup.sh / start.sh            # One-command Linux setup & launcher
+├── setup.ps1 / start.bat          # One-command Windows setup & launcher
+└── .github/workflows/build.yml    # GitHub Actions CI building Linux & Windows receivers
+```
 
 ---
 
